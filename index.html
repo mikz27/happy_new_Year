@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Happy New Year 2027</title>
+<meta name="claude:search" content="A New Year 2027 greeting card with animated fireworks over a night sky. Tap or click anywhere to launch more fireworks.">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden}
+  :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+  body{background:linear-gradient(#050a24,#1b1446 70%,#3a1d55);color:#fff;font-family:Quicksand,system-ui,sans-serif}
+  canvas{position:fixed;inset:0;touch-action:none;cursor:pointer}
+  main{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:1rem;pointer-events:none}
+  h1{font:400 clamp(2.6rem,11vw,6.5rem)/1.3 Pacifico,cursive;margin:0;color:#ffe29a;text-shadow:0 0 24px #ff9d3c}
+  .year{font:400 clamp(4rem,20vw,11rem)/1.1 Pacifico,cursive;text-shadow:0 0 30px #ff5fae}
+  p{font-size:clamp(1rem,4vw,1.4rem);max-width:30ch;margin:1rem auto 0;line-height:1.6}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+  <h1>Happy New Year</h1>
+  <div class="year">2027</div>
+  <p>May your year be full of joy, good health and beautiful surprises.</p>
+</main>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+let W,H,rockets=[],sparks=[],next=0;
+function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;
+  c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function launch(x,y){rockets.push({x,y:H,tx:x,ty:y,hue:rnd(0,360)})}
+function burst(r){
+  const n=110,power=rnd(3,6)*Math.min(1,W/600+.35);
+  for(let i=0;i<n;i++){
+    const a=i/n*6.283,s=power*(i%3?rnd(.75,1):rnd(.3,.55));
+    sparks.push({x:r.x,y:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,fade:rnd(.009,.018),hue:r.hue+rnd(-20,20)});
+  }
+}
+c.addEventListener('pointerdown',e=>launch(e.clientX,e.clientY));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+function loop(t){
+  // Fade old frames to leave glowing trails over the sky
+  g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.2)';g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='lighter';
+  if(t>next&&!calm){launch(rnd(W*.1,W*.9),rnd(H*.08,H*.45));next=t+rnd(300,900)}
+  rockets=rockets.filter(r=>{
+    r.y-=Math.max(4,(r.y-r.ty)*.06);
+    dot(r.x,r.y,2.2,'#ffe9b0');
+    if(r.y-r.ty<6){burst(r);return false}
+    return true;
+  });
+  sparks=sparks.filter(p=>{
+    p.vx*=.97;p.vy=p.vy*.97+.045;p.x+=p.vx;p.y+=p.vy;p.life-=p.fade;
+    if(p.life<=0)return false;
+    dot(p.x,p.y,1.8*p.life+.4,`hsla(${p.hue},100%,65%,${p.life})`);
+    return true;
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
